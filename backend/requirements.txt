@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+python-dotenv
+google-genai
+youtube-transcript-api
+yt-dlp
+groq
+google-api-python-client
+aiohttp
