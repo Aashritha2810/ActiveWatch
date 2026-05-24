@@ -43,31 +43,90 @@ TRANSCRIPT:
 # ── 2. Classify mode ──────────────────────────────────────────────────────────
 
 def classify_mode(title: str, transcript: str) -> str:
-    prompt = f"""Classify this YouTube video into exactly one mode.
+    title_lower = title.lower()
 
-Modes:
-- grow    : Tutorials, courses, how-tos, skill-building, coding, DSA, algorithms, data structures, science, math
-- collect : Talks, interviews, podcasts, essays, productivity, self-improvement, ideas
-- unwind  : Vlogs, day-in-my-life, gaming, cooking, travel, reactions, entertainment
+    # Strong keyword-based pre-classification (avoids LLM unpredictability)
+    GROW_KEYWORDS = [
+        "tutorial", "course", "how to", "how-to", "learn", "learning",
+        "explained", "introduction to", "beginner", "advanced", "masterclass",
+        "programming", "coding", "code", "python", "javascript", "react",
+        "java", "c++", "algorithm", "data structure", "leetcode", "dsa",
+        "machine learning", "deep learning", "ai", "sql", "database",
+        "full course", "crash course", "complete guide", "step by step",
+        "from scratch", "build a", "build an", "create a", "deploy",
+        "setup", "install", "configure", "devops", "docker", "kubernetes",
+        "web development", "backend", "frontend", "api", "rest api",
+        "math", "physics", "chemistry", "science", "engineering",
+    ]
+    COLLECT_KEYWORDS = [
+        "talk", "interview", "podcast", "ted", "essay", "productivity",
+        "self improvement", "mindset", "focus", "deep work", "habits",
+        "motivation", "career advice", "lessons", "philosophy",
+        "book summary", "book review", "what i learned", "thoughts on",
+        "why you should", "how i",
+    ]
+    UNWIND_KEYWORDS = [
+        "vlog", "day in my life", "day in the life", "gaming", "gameplay",
+        "reaction", "reacting", "cooking", "recipe", "travel", "tour",
+        "funny", "meme", "entertainment", "unboxing", "challenge",
+        "asmr", "relaxing", "chill", "lo-fi", "lofi", "music",
+    ]
+
+    for kw in GROW_KEYWORDS:
+        if kw in title_lower:
+            print(f"[classify] keyword match -> grow ('{kw}' in title)")
+            return "grow"
+    for kw in UNWIND_KEYWORDS:
+        if kw in title_lower:
+            print(f"[classify] keyword match -> unwind ('{kw}' in title)")
+            return "unwind"
+    for kw in COLLECT_KEYWORDS:
+        if kw in title_lower:
+            print(f"[classify] keyword match -> collect ('{kw}' in title)")
+            return "collect"
+
+    # Fallback: ask LLM with a much stricter prompt
+    prompt = f"""You are a video classifier. Classify this YouTube video into EXACTLY one of three modes.
+
+RULES — read carefully:
+- grow    = any tutorial, course, how-to, skill lesson, coding, DSA, science, math, engineering explanation
+- collect = talks, interviews, podcasts, self-improvement essays, productivity, career advice
+- unwind  = vlogs, gaming, cooking, travel, reactions, entertainment, music, comedy
 
 VIDEO TITLE: {title}
 
-TRANSCRIPT EXCERPT:
-{transcript[:3000]}
+TRANSCRIPT (first 2000 chars):
+{transcript[:2000]}
 
-Respond with ONLY valid JSON:
-{{"mode": "grow", "confidence": 0.95, "reason": "one sentence"}}"""
+IMPORTANT: You MUST return ONLY this JSON, nothing else, no markdown:
+{{"mode": "grow"}}
+
+The mode field must be exactly one of: grow, collect, unwind"""
 
     try:
         text = _generate(prompt)
         print(f"[Gemini classify] raw response: {text[:200]}")
+        # Try to find mode in raw text as fallback
+        for mode_name in ["grow", "collect", "unwind"]:
+            if f'"{mode_name}"' in text or f"'{mode_name}'" in text:
+                try:
+                    data = _parse_json(text)
+                    mode = data.get("mode", mode_name)
+                    if mode not in ("grow", "collect", "unwind"):
+                        mode = mode_name
+                except Exception:
+                    mode = mode_name
+                print(f"[Gemini classify] mode={mode}")
+                return mode
         data = _parse_json(text)
         mode = data.get("mode", "collect")
+        if mode not in ("grow", "collect", "unwind"):
+            mode = "collect"
         print(f"[Gemini classify] mode={mode}")
         return mode
     except Exception as e:
         print(f"[Gemini classify ERROR] {e}")
-        raise
+        return "collect"
 
 
 # ── 3. Summarize ──────────────────────────────────────────────────────────────
