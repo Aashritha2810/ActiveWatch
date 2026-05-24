@@ -4,13 +4,13 @@ import Nav from "../Nav.jsx";
 import { getCoins, getStreak, getCompletedTopics } from "../api.js";
 
 const RPG_LEVELS = [
-  { title: "Intern",                 min: 0,    max: 200,  color: "#8C7B6B" },
-  { title: "Junior Dev",             min: 200,  max: 500,  color: "#5A7A5C" },
-  { title: "Mid-level Dev",          min: 500,  max: 1000, color: "#C4622D" },
-  { title: "Senior Dev",             min: 1000, max: 2000, color: "#C9952A" },
-  { title: "Staff Engineer",         min: 2000, max: 3500, color: "#5C3D2E" },
-  { title: "Principal Engineer",     min: 3500, max: 5000, color: "#A8501F" },
-  { title: "Distinguished Engineer", min: 5000, max: 9999, color: "#2C1810" },
+  { title: "Intern",                 min: 0,    max: 200,  color: "#8C7B6B", avatar: "🧑" },
+  { title: "Junior Dev",             min: 200,  max: 500,  color: "#5A7A5C", avatar: "🧑‍💻" },
+  { title: "Mid-level Dev",          min: 500,  max: 1000, color: "#C4622D", avatar: "👨‍💻" },
+  { title: "Senior Dev",             min: 1000, max: 2000, color: "#C9952A", avatar: "🧙‍♂️" },
+  { title: "Staff Engineer",         min: 2000, max: 3500, color: "#5C3D2E", avatar: "🥷" },
+  { title: "Principal Engineer",     min: 3500, max: 5000, color: "#A8501F", avatar: "⚔️" },
+  { title: "Distinguished Engineer", min: 5000, max: 9999, color: "#2C1810", avatar: "👑" },
 ];
 
 function getLevel(coins) {
@@ -199,10 +199,22 @@ function GapDetection({ completedTopics }) {
 export default function Dashboard() {
   const navigate = useNavigate();
   const [coins, setCoins]             = useState(getCoins);
+  const [streak, setStreak] = useState(0);
   const [actions, setActions]         = useState(MOCK_ACTIONS);
   const [completedTopics, setTopics]  = useState(getCompletedTopics());
 
-  useEffect(() => { setCoins(getCoins()); setTopics(getCompletedTopics()); }, []);
+  useEffect(() => {
+  const loadData = async () => {
+    setCoins(getCoins());
+    setTopics(getCompletedTopics());
+
+    const streakData = await getStreak();
+console.log(streakData); // check what comes back
+setStreak(streakData.streak || streakData.days || 0);
+  };
+
+  loadData();
+}, []);
 
   const level     = getLevel(coins);
   const nextLevel = RPG_LEVELS[RPG_LEVELS.indexOf(level) + 1] || level;
@@ -234,8 +246,23 @@ export default function Dashboard() {
             <div style={{ position: "absolute", top: -20, right: -20, width: 120, height: 120, borderRadius: "50%", background: "#FDF0E8", opacity: 0.6 }} />
             <div style={{ fontSize: 10, color: "#B5A898", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 16 }}>Developer Card</div>
             <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20 }}>
-              <div style={{ width: 56, height: 56, borderRadius: 14, background: "#FDF0E8", border: "1.5px solid #F0C4A8", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26 }}>{level.icon}</div>
-              <div>
+<div
+  style={{
+    width: 70,
+    height: 70,
+    borderRadius: 18,
+    background: "#FDF0E8",
+    border: `2px solid ${level.color}30`,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: 34,
+    boxShadow: "0 6px 18px rgba(0,0,0,0.06)",
+    transition: "all 0.3s ease"
+  }}
+>
+  {level.avatar}
+</div>              <div>
                 <div style={{ color: level.color, fontSize: 11, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 3 }}>{level.title}</div>
                 <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 20, color: "#2C1810", fontWeight: 500 }}>🪙 {coins.toLocaleString()}</div>
                 <div style={{ color: "#B5A898", fontSize: 11 }}>coins collected</div>
@@ -248,7 +275,7 @@ export default function Dashboard() {
             <div style={{ height: 6, background: "#F3EDE3", borderRadius: 3, overflow: "hidden", marginBottom: 20 }}>
               <div style={{ height: "100%", width: `${xpPct}%`, background: level.color, borderRadius: 3, transition: "width 1s ease" }} />
             </div>
-            <div style={{ borderTop: "1px solid var(--border)", paddingTop: 16 }}>
+            <div style= {{ borderTop: "1px solid var(--border)", paddingTop: 16 }}>
               <div style={{ fontSize: 10, color: "#B5A898", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>Rank Ladder</div>
               {RPG_LEVELS.map(l => (
                 <div key={l.title} className="aw-rank-row" style={{ opacity: coins >= l.min ? 1 : 0.3 }}>
@@ -264,7 +291,7 @@ export default function Dashboard() {
           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 16 }}>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12 }}>
               {[
-                { val: `${getStreak()} days`, label: "Streak",             color: "#C9952A" },
+                { val: `${streak} days`, label: "Streak", color: "#C9952A" },
                 { val: `${actions.filter(a=>a.done).length}/${actions.length}`, label: "Done today", color: "#5A7A5C" },
                 { val: "3",                    label: "In progress",         color: "#C4622D" },
               ].map(s => (
