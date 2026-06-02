@@ -220,7 +220,85 @@ No markdown. Pure JSON array only."""
         print(f"[Gemini MCQs ERROR] {e}")
         raise
 
+# ── 5.5 Generate Coding Challenges ───────────────────────────────────────────
 
+def generate_coding_challenges(
+    title: str,
+    transcript: str,
+    chapters: list[dict]
+) -> list[dict]:
+
+    chapter_text = "\n".join([
+        f"{i+1}. {ch.get('title', '')}: {ch.get('summary', '')}"
+        for i, ch in enumerate(chapters)
+    ])
+
+    prompt = f"""Generate ONE beginner-friendly coding challenge per chapter.
+
+VIDEO TITLE:
+{title}
+
+CHAPTERS:
+{chapter_text}
+
+TRANSCRIPT:
+{transcript[:6000]}
+
+Return ONLY a JSON array.
+
+Each item MUST follow this exact structure:
+
+[
+  {{
+    "title": "Challenge title",
+    "question": "Clear coding task",
+    "starter_code": "starter code here",
+    "difficulty": "Easy"
+  }}
+]
+
+Rules:
+- Generate EXACTLY {len(chapters)} challenges.
+- Match each challenge to the chapter concept.
+- Difficulty must be Easy, Medium, or Hard.
+- Provide realistic starter code.
+
+For React:
+- Include imports
+- Include a functional component
+- Add "// write code here"
+
+For Python:
+- Create function skeletons
+
+For JavaScript:
+- Create starter functions
+
+For CSS:
+- Include starter HTML/CSS
+
+Make challenges practical and beginner-friendly.
+
+Return ONLY JSON.
+"""
+
+    try:
+        text = _generate(prompt)
+        return _parse_json(text)
+
+    except Exception as e:
+        print(f"[Gemini coding challenge ERROR] {e}")
+
+        # fallback
+        return [
+            {
+                "title": f"Practice {ch.get('title', 'Concept')}",
+                "question": f"Write code related to {ch.get('title', 'this chapter')}.",
+                "starter_code": "// write code here",
+                "difficulty": "Easy"
+            }
+            for ch in chapters
+        ]
 # ── 6. Skip eligibility ───────────────────────────────────────────────────────
 
 def check_skip_eligibility(chapter_summary: str, user_answer: str) -> dict:
